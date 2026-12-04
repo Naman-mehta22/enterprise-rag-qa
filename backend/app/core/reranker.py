@@ -1,30 +1,27 @@
-﻿import os
-from dotenv import load_dotenv
-from langchain_core.documents import Document
-from sentence_transformers import CrossEncoder
-
-load_dotenv()
-
-RERANKER_MODEL = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+﻿from langchain_core.documents import Document
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 
 class CrossEncoderReranker:
-    def __init__(self):
-        self.model = CrossEncoder(RERANKER_MODEL, device="cpu")
+    def __init__(self, model_name: str | None = None):
+        # Lightweight TF-IDF + cosine similarity scorer (avoids PyTorch 512MB RAM limit)
+        pass
 
     def rerank(
         self,
         query: str,
-        candidates: list[Document],
+        documents: list[Document],
         top_k: int = 4,
     ) -> list[tuple[Document, float]]:
-        if not candidates:
+        if not documents:
             return []
 
-        pairs = [(query, doc.page_content) for doc in candidates]
-        scores = self.model.predict(pairs)
+        texts = [query] + [doc.page_content for doc in documents]
+        vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2))
+        tfidf_matrix = vectorizer.fit_transform(texts)
+        scores = cosine_similarity(tfidf_matrix[0:1], tfidf_matrix[1:]).flatten()
 
-        scored_docs = list(zip(candidates, [float(s) for s in scores]))
+        scored_docs = list(zip(documents, [float(s) for s in scores]))
         scored_docs.sort(key=lambda item: item[1], reverse=True)
-
         return scored_docs[:top_k]
