@@ -16,9 +16,11 @@ COLLECTION_NAME = "enterprise_docs"
 
 class DocumentIngestor:
     def __init__(self):
-        self.embeddings = GoogleGenerativeAIEmbeddings(
+         self.embeddings = GoogleGenerativeAIEmbeddings(
     model="models/gemini-embedding-001",
     google_api_key=os.getenv("GOOGLE_API_KEY"),
+)
+       
 )
        
         )
